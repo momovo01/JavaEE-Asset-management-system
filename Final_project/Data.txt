@@ -1,0 +1,204 @@
+项目名称：固定资产管理系统
+
+项目概述：这是一个企业固定资产管理系统，用于管理公司的固定资产（如IT设备）和车辆资产。系统需要实现用户管理、资产分类管理、资产入库、领用、维修、报废等全生命周期管理。系统采用前后端分离架构，前端使用Vue3和Element Plus，后端使用Spring Boot和MyBatis-Plus，数据库使用MySQL。
+
+用户角色与权限：
+
+管理员（role='admin'）：拥有所有权限，包括用户管理、资产分类管理、资产增删改查、审批资产领用、处理维修记录等。
+
+普通用户（role='user'）：可以查看个人信息、查看资产列表、申请领用资产、查看个人领用记录、提交维修申请等。
+
+数据库设计：
+数据库名：corporate_ass_man
+
+表列表：
+
+用户表（user）
+
+资产类别表（asset_category）
+
+固定资产表（fixed_asset）
+
+车辆资产表（vehicle_asset）
+
+资产领用记录表（asset_borrow_record）
+
+维修记录表（maintenance_record）
+
+各表结构如下：
+
+用户表（user）
+字段名 类型 约束 说明
+id BIGINT 主键自增 用户ID
+username VARCHAR(50) 唯一，非空 用户名
+password VARCHAR(100) 非空 密码（BCrypt加密）
+real_name VARCHAR(50) 非空 真实姓名
+email VARCHAR(100) 唯一，非空 邮箱
+phone VARCHAR(20) 非空 手机号
+employee_id VARCHAR(30) 唯一 工号
+department VARCHAR(100) 非空 部门
+position VARCHAR(50) 职位
+role ENUM('admin','user') 非空 角色，默认'user'
+status TINYINT 非空 状态：0-待激活，1-正常，2-停用，默认0
+is_active TINYINT 非空 是否活跃：0-否，1-是，默认0
+last_login_time DATETIME 最后登录时间
+last_login_ip VARCHAR(45) 最后登录IP
+created_by BIGINT 创建人ID
+updated_by BIGINT 更新人ID
+create_time DATETIME 非空 创建时间，默认当前时间
+update_time DATETIME 更新时间，自动更新
+
+资产类别表（asset_category）
+字段名 类型 约束 说明
+id BIGINT 主键自增 类别ID
+category_code VARCHAR(50) 唯一，非空 类别编码
+category_name VARCHAR(100) 非空 类别名称
+parent_id BIGINT 父类别ID，0表示顶级
+is_system TINYINT 是否为系统预设：0-否，1-是
+description TEXT 描述
+sort_order INT 排序顺序
+created_by BIGINT 创建人ID
+update_by BIGINT 更新人ID
+create_time DATETIME 非空 创建时间
+update_time DATETIME 更新时间
+
+固定资产表（fixed_asset）
+字段名 类型 约束 说明
+id BIGINT 主键自增 资产ID
+asset_code VARCHAR(50) 唯一，非空 资产编号
+asset_name VARCHAR(200) 非空 资产名称
+category_id BIGINT 非空 类别ID
+brand VARCHAR(100) 品牌
+model VARCHAR(100) 型号
+specification VARCHAR(200) 规格
+serial_number VARCHAR(100) 序列号
+purchase_date DATE 非空 购买日期
+purchase_price DECIMAL(12,2) 非空 购买价格
+current_value DECIMAL(12,2) 当前价值
+supplier VARCHAR(200) 供应商
+status ENUM('空闲','使用中','维修中','借用中','报废','丢失') 默认'空闲' 状态
+location VARCHAR(200) 非空 存放位置
+user_id BIGINT 当前使用人ID
+department VARCHAR(100) 非空 使用部门
+warranty_period INT 保修期（月）
+warranty_end_date DATE 保修到期日
+depreciation_method VARCHAR(20) 折旧方法
+depreciation_rate DECIMAL(5,4) 折旧率
+remark TEXT 备注
+created_by BIGINT 创建人ID
+updated_by BIGINT 更新人ID
+create_time DATETIME 非空 创建时间
+update_time DATETIME 更新时间
+
+车辆资产表（vehicle_asset）
+字段名 类型 约束 说明
+id BIGINT 主键自增 车辆ID
+asset_code VARCHAR(50) 唯一，非空 资产编号
+license_plate VARCHAR(20) 唯一，非空 车牌号
+vehicle_type VARCHAR(50) 非空 车辆类型
+brand VARCHAR(50) 非空 品牌
+model VARCHAR(50) 非空 型号
+color VARCHAR(20) 颜色
+purchase_date DATE 非空 购买日期
+purchase_price DECIMAL(12,2) 非空 购买价格
+current_value DECIMAL(12,2) 当前价值
+engine_number VARCHAR(50) 唯一 发动机号
+vin VARCHAR(50) 唯一，非空 车架号
+fuel_type ENUM('汽油','柴油','电动','混动','其他') 默认'汽油' 燃油类型
+displacement VARCHAR(20) 排量
+mileage DECIMAL(10,2) 里程数（公里）
+status ENUM('空闲','使用中','维修中','保养中','报废') 默认'空闲' 状态
+user_id BIGINT 当前使用人ID
+department VARCHAR(100) 非空 使用部门
+insurance_expiry DATE 保险到期日
+annual_inspection DATE 年检到期日
+next_maintenance_date DATE 下次保养日期
+remark TEXT 备注
+created_by BIGINT 创建人ID
+updated_by BIGINT 更新人ID
+create_time DATETIME 非空 创建时间
+update_time DATETIME 更新时间
+
+资产领用记录表（asset_borrow_record）
+字段名 类型 约束 说明
+id BIGINT 主键自增 记录ID
+record_no VARCHAR(50) 唯一，非空 领用单号
+asset_id BIGINT 非空 资产ID
+asset_type ENUM('FIXED','VEHICLE') 非空 资产类型
+borrow_user_id BIGINT 非空 领用人ID
+borrow_department VARCHAR(100) 非空 领用部门
+borrow_date DATE 非空 领用日期
+expected_return_date DATE 预计归还日期
+actual_return_date DATE 实际归还日期
+purpose VARCHAR(500) 非空 领用用途
+status ENUM('审批中','已批准','已拒绝','使用中','已归还','超期未还') 默认'审批中' 状态
+approver_id BIGINT 审批人ID
+approval_opinion TEXT 审批意见
+approval_time DATETIME 审批时间
+remark TEXT 备注
+created_by BIGINT 创建人ID
+updated_by BIGINT 更新人ID
+create_time DATETIME 非空 创建时间
+update_time DATETIME 更新时间
+
+维修记录表（maintenance_record）
+字段名 类型 约束 说明
+id BIGINT 主键自增 记录ID
+record_no VARCHAR(50) 唯一，非空 维修单号
+asset_id BIGINT 非空 资产ID
+asset_type ENUM('FIXED','VEHICLE') 非空 资产类型
+report_user_id BIGINT 非空 报修人ID
+report_department VARCHAR(100) 非空 报修部门
+report_date DATE 非空 报修日期
+problem_desc TEXT 非空 问题描述
+maintenance_type VARCHAR(50) 维修类型
+maintenance_vendor VARCHAR(200) 维修厂商
+cost DECIMAL(10,2) 维修费用
+start_date DATE 维修开始日期
+end_date DATE 维修结束日期
+status ENUM('待处理','处理中','已完成','已取消') 默认'待处理' 状态
+result_desc TEXT 维修结果描述
+quality_assurance VARCHAR(200) 质保信息
+remark TEXT 备注
+created_by BIGINT 创建人ID
+updated_by BIGINT 更新人ID
+create_time DATETIME 非空 创建时间
+update_time DATETIME 更新时间
+
+
+表关系说明：
+
+用户表（user）与其他表的关系：
+
+用户表与固定资产表（fixed_asset）通过user_id关联，一个用户可以使用多个固定资产，一个固定资产只能被一个用户使用（当前使用人）。
+
+用户表与车辆资产表（vehicle_asset）通过user_id关联，一个用户可以使用多辆车，一辆车只能被一个用户使用（当前使用人）。
+
+用户表与资产领用记录表（asset_borrow_record）通过borrow_user_id和approver_id关联，一个用户可以提交多个领用记录，也可以审批多个记录（如果他是管理员）。
+
+用户表与维修记录表（maintenance_record）通过report_user_id关联，一个用户可以提交多个维修记录。
+
+资产类别表（asset_category）与固定资产表（fixed_asset）通过category_id关联，一个类别可以有多个资产，一个资产属于一个类别。
+
+固定资产表（fixed_asset）和车辆资产表（vehicle_asset）与资产领用记录表（asset_borrow_record）通过asset_id和asset_type关联，一个资产可以有多个领用记录。
+
+固定资产表（fixed_asset）和车辆资产表（vehicle_asset）与维修记录表（maintenance_record）通过asset_id和asset_type关联，一个资产可以有多个维修记录。
+
+
+后续补充1（以下语句已使用）：
+ALTER TABLE `asset_borrow_record` 
+MODIFY COLUMN `status` ENUM('审批中', '已批准', '待领用', '使用中', '已归还', '超期未还', '已拒绝') DEFAULT '审批中' COMMENT '领用状态：审批中/已批准/待领用/使用中/已归还/超期未还/已拒绝';
+
+CREATE TABLE `access_token` (
+    `id` BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '口令ID，主键自增',
+    `token` VARCHAR(100) UNIQUE NOT NULL COMMENT '口令，唯一且不能为空',
+    `is_used` TINYINT DEFAULT 0 NOT NULL COMMENT '是否被管理员使用：0-未使用，1-已使用',
+    `admin_id` BIGINT COMMENT '使用口令的管理员ID，外键关联user表',
+    `used_time` DATETIME COMMENT '使用时间',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    FOREIGN KEY (`admin_id`) REFERENCES `user`(`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+    INDEX idx_token (token),
+    INDEX idx_is_used (is_used),
+    INDEX idx_admin_id (admin_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='管理员口令表';
